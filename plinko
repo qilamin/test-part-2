@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Plinko Game</title>
+  <style>
+    body {
+      margin: 0;
+      background: #111;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+      color: white;
+      font-family: Arial, sans-serif;
+    }
+
+    canvas {
+      background: #222;
+      border: 3px solid #fff;
+    }
+
+    #info {
+      position: absolute;
+      top: 20px;
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+  <div id="info">
+    <h1>Plinko Game</h1>
+    <p>Click anywhere to drop a puck!</p>
+  </div>
+  <canvas id="plinkoCanvas" width="400" height="600"></canvas>
+
+  <script>
+    const canvas = document.getElementById("plinkoCanvas");
+    const ctx = canvas.getContext("2d");
+
+    const pegRadius = 5;
+    const puckRadius = 8;
+    const pegRows = 10;
+    const pegs = [];
+    const slots = 7;
+    const slotWidth = canvas.width / slots;
+    const puck = {
+      x: canvas.width / 2,
+      y: 0,
+      radius: puckRadius,
+      vy: 2,
+      vx: 0,
+      active: false
+    };
+
+    // Generate pegs in a triangle grid pattern
+    for (let row = 0; row < pegRows; row++) {
+      const y = 60 + row * 50;
+      const count = row % 2 === 0 ? slots : slots - 1;
+      const offsetX = row % 2 === 0 ? 0 : slotWidth / 2;
+      for (let col = 0; col < count; col++) {
+        const x = offsetX + col * slotWidth;
+        pegs.push({ x, y });
+      }
+    }
+
+    canvas.addEventListener("click", () => {
+      if (!puck.active) {
+        puck.x = Math.random() * canvas.width;
+        puck.y = 0;
+        puck.vx = 0;
+        puck.active = true;
+      }
+    });
+
+    function drawPegs() {
+      ctx.fillStyle = "#fff";
+      for (const peg of pegs) {
+        ctx.beginPath();
+        ctx.arc(peg.x, peg.y, pegRadius, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    function drawPuck() {
+      ctx.fillStyle = "red";
+      ctx.beginPath();
+      ctx.arc(puck.x, puck.y, puck.radius, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    function drawSlots() {
+      ctx.strokeStyle = "#fff";
+      for (let i = 0; i <= slots; i++) {
+        ctx.beginPath();
+        ctx.moveTo(i * slotWidth, canvas.height - 100);
+        ctx.lineTo(i * slotWidth, canvas.height);
+        ctx.stroke();
+      }
+      ctx.strokeRect(0, canvas.height - 100, canvas.width, 100);
+    }
+
+    function getSlotIndex(x) {
+      return Math.floor(x / slotWidth);
+    }
+
+    function updatePuck() {
+      if (!puck.active) return;
+
+      puck.y += puck.vy;
+      puck.x += puck.vx;
+
+      // Check for collision with pegs
+      for (const peg of pegs) {
+        const dx = puck.x - peg.x;
+        const dy = puck.y - peg.y;
+        const dist = Math.sqrt(dx * dx + dy * dy);
+        if (dist < puck.radius + pegRadius) {
+          // Random bounce: left or right
+          puck.vx = (Math.random() > 0.5 ? 1 : -1) * 1.5;
+          break;
+        }
+      }
+
+      // Slow down horizontal movement
+      puck.vx *= 0.98;
+
+      // Stop when it hits bottom
+      if (puck.y + puck.radius > canvas.height - 100) {
+        puck.active = false;
+        const slot = getSlotIndex(puck.x);
+        setTimeout(() => {
+          alert("Puck landed in slot #" + slot);
+        }, 100);
+      }
+    }
+
+    function gameLoop() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      drawSlots();
+      drawPegs();
+      drawPuck();
+      updatePuck();
+
+      requestAnimationFrame(gameLoop);
+    }
+
+    gameLoop();
+  </script>
+</body>
+</html>
